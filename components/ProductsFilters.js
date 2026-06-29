@@ -1,5 +1,6 @@
 import { Search } from 'lucide-react';
 import { CLASS_ORDER } from '../lib/dashboardUtils';
+import { getInsightLabel } from './InsightsPanel';
 
 export default function ProductsFilters({ filters, options }) {
   const {
@@ -15,12 +16,14 @@ export default function ProductsFilters({ filters, options }) {
     setProviderFilter,
     manufactureTypeFilter,
     setManufactureTypeFilter,
+    insightFilter,
+    setInsightFilter,
     search,
     setSearch,
   } = filters;
 
   return (
-    <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+    <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
       <select
         value={businessUnitFilter}
         onChange={(event) => setBusinessUnitFilter(event.target.value)}
@@ -28,7 +31,7 @@ export default function ProductsFilters({ filters, options }) {
         title="Unidad de negocio"
       >
         <option value="TODAS">Todas las unidades</option>
-        {options.businessUnits.map((businessUnit) => (
+        {(options.businessUnits || []).map((businessUnit) => (
           <option key={businessUnit} value={businessUnit}>{businessUnit}</option>
         ))}
       </select>
@@ -40,7 +43,7 @@ export default function ProductsFilters({ filters, options }) {
         title="Categoría"
       >
         <option value="TODAS">Todas las categorías</option>
-        {options.categories.map((category) => (
+        {(options.categories || []).map((category) => (
           <option key={category} value={category}>{category}</option>
         ))}
       </select>
@@ -52,7 +55,7 @@ export default function ProductsFilters({ filters, options }) {
         title="Rol del producto"
       >
         <option value="TODOS">Todos los roles</option>
-        {options.roles.map((role) => (
+        {(options.roles || []).map((role) => (
           <option key={role} value={role}>{role}</option>
         ))}
       </select>
@@ -64,7 +67,7 @@ export default function ProductsFilters({ filters, options }) {
         title="Proveedor"
       >
         <option value="TODOS">Todos los proveedores</option>
-        {options.providers.map((provider) => (
+        {(options.providers || []).map((provider) => (
           <option key={provider} value={provider}>{provider}</option>
         ))}
       </select>
@@ -76,7 +79,7 @@ export default function ProductsFilters({ filters, options }) {
         title="Clasificación UN"
       >
         <option value="TODAS">Todas las clasif. UN</option>
-        {options.manufactureTypes.map((type) => (
+        {(options.manufactureTypes || []).map((type) => (
           <option key={type} value={type}>{type}</option>
         ))}
       </select>
@@ -90,6 +93,20 @@ export default function ProductsFilters({ filters, options }) {
         <option value="TODAS">Todas las clasificaciones</option>
         {CLASS_ORDER.map((classification) => (
           <option key={classification} value={classification}>{classification}</option>
+        ))}
+      </select>
+
+      <select
+        value={insightFilter}
+        onChange={(event) => setInsightFilter(event.target.value)}
+        className="rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm"
+        title="Insight"
+      >
+        <option value="TODOS">Todos los insights</option>
+        {(options.insightSummary || []).map((item) => (
+          <option key={item.type} value={item.type}>
+            {getInsightLabel(item.type)} ({item.count})
+          </option>
         ))}
       </select>
 

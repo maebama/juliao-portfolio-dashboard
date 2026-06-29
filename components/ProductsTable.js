@@ -1,6 +1,25 @@
 import { Download } from 'lucide-react';
 import { buildClassificationObservation, escapeCsvValue } from '../lib/dashboardUtils';
+import { getInsightLabel } from './InsightsPanel';
 import ProductsFilters from './ProductsFilters';
+
+function compactDate(dateString) {
+  return String(dateString || '').replaceAll('-', '');
+}
+
+function formatNumber(value) {
+  return Number(value || 0).toLocaleString('es-CO', {
+    maximumFractionDigits: 0,
+  });
+}
+
+function formatPercent(value) {
+  return `${(Number(value || 0) * 100).toFixed(1)}%`;
+}
+
+function formatMarginPoints(value) {
+  return `${(Number(value || 0) * 100).toFixed(1)} pp`;
+}
 
 export default function ProductsTable({
   filteredProducts,
@@ -8,8 +27,8 @@ export default function ProductsTable({
   filters,
   options,
   store,
-  year,
-  month,
+  periodStart,
+  periodEnd,
 }) {
   function exportFilteredProductsToCsv() {
     const headers = [
@@ -28,13 +47,24 @@ export default function ProductsTable({
       'Score contribución',
       'Clasificación',
       'Zona gris',
-      'Recomendación IA',
-      'Razón IA',
+      'Insight',
+      'Descripción insight',
+      'Venta actual',
+      'Venta año anterior',
+      'Var. venta %',
+      'Unidades actual',
+      'Unidades año anterior',
+      'Var. unidades %',
+      'Margen actual %',
+      'Margen año anterior %',
+      'Var. margen puntos',
       'Observaciones',
     ];
 
     const rows = filteredProducts.map((item) => {
       const product = item.products || {};
+      const insight = item.insight || {};
+
       return [
         product.sku || '',
         product.description || '',
@@ -51,8 +81,17 @@ export default function ProductsTable({
         Number(item.score_contribution || 0).toFixed(2),
         item.classification || '',
         item.is_borderline ? 'Sí' : 'No',
-        item.llm_recommended_classification || '',
-        item.llm_reason || '',
+        getInsightLabel(insight.insight_type || 'SIN_ALERTA'),
+        insight.insight_description || '',
+        Number(insight.venta_actual || 0).toFixed(2),
+        Number(insight.venta_anterior || 0).toFixed(2),
+        formatPercent(insight.variacion_venta_pct),
+        Number(insight.unidades_actual || 0).toFixed(2),
+        Number(insight.unidades_anterior || 0).toFixed(2),
+        formatPercent(insight.variacion_unidades_pct),
+        formatPercent(insight.margen_pct_actual),
+        formatPercent(insight.margen_pct_anterior),
+        formatMarginPoints(insight.variacion_margen_puntos),
         buildClassificationObservation(item),
       ];
     });
@@ -66,7 +105,7 @@ export default function ProductsTable({
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const storeCode = store?.code || 'tienda';
-    const fileName = `productos_clasificados_${storeCode}_${year}_${String(month).padStart(2, '0')}.csv`;
+    const fileName = `productos_clasificados_${storeCode}_${compactDate(periodStart)}_${compactDate(periodEnd)}.csv`;
 
     const link = document.createElement('a');
     link.href = url;
@@ -83,7 +122,7 @@ export default function ProductsTable({
         <div>
           <h2 className="text-lg font-semibold">Productos clasificados</h2>
           <p className="text-sm text-slate-500">
-            Filtra por unidad de negocio, categoría dependiente, rol, proveedor, clasificación UN, clasificación comercial, SKU o descripción.
+            Score acumulado descargable. Los insights comparan contra el mismo período del año anterior y filtran esta lista.
           </p>
           <p className="mt-1 text-xs text-slate-400">
             Mostrando {filteredProducts.length} de {totalProducts} productos.
@@ -103,7 +142,7 @@ export default function ProductsTable({
       <ProductsFilters filters={filters} options={options} />
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1600px] border-collapse text-sm">
+        <table className="w-full min-w-[2100px] border-collapse text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
               <th className="py-3 pr-4">SKU</th>
@@ -114,10 +153,13 @@ export default function ProductsTable({
               <th className="py-3 pr-4">Proveedor</th>
               <th className="py-3 pr-4">Clasif. UN</th>
               <th className="py-3 pr-4 text-right">Score</th>
-              <th className="py-3 pr-4 text-right">Venta</th>
-              <th className="py-3 pr-4 text-right">Unid.</th>
-              <th className="py-3 pr-4 text-right">Margen</th>
               <th className="py-3 pr-4">Clasificación</th>
+              <th className="py-3 pr-4">Insight</th>
+              <th className="py-3 pr-4 text-right">Venta actual</th>
+              <th className="py-3 pr-4 text-right">Venta ant.</th>
+              <th className="py-3 pr-4 text-right">Var. venta</th>
+              <th className="py-3 pr-4 text-right">Margen actual</th>
+              <th className="py-3 pr-4 text-right">Var. margen</th>
               <th className="py-3 pr-4">Observaciones</th>
               <th className="py-3 pr-4">Zona gris</th>
             </tr>
@@ -125,6 +167,7 @@ export default function ProductsTable({
           <tbody>
             {filteredProducts.map((item) => {
               const product = item.products || {};
+              const insight = item.insight || {};
               return (
                 <tr key={item.id} className="border-b border-slate-100 hover:bg-slate-50">
                   <td className="py-3 pr-4 font-mono text-xs">{product.sku}</td>
@@ -135,16 +178,23 @@ export default function ProductsTable({
                   <td className="py-3 pr-4 text-slate-500">{item.provider_name}</td>
                   <td className="py-3 pr-4 text-slate-500">{item.manufacture_type}</td>
                   <td className="py-3 pr-4 text-right font-semibold">{Number(item.score_total).toFixed(2)}</td>
-                  <td className="py-3 pr-4 text-right">{Number(item.score_gross_value).toFixed(2)}</td>
-                  <td className="py-3 pr-4 text-right">{Number(item.score_quantity).toFixed(2)}</td>
-                  <td className="py-3 pr-4 text-right">{Number(item.score_margin).toFixed(2)}</td>
                   <td className="py-3 pr-4">
                     <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">
                       {item.classification}
                     </span>
                   </td>
+                  <td className="py-3 pr-4">
+                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">
+                      {getInsightLabel(insight.insight_type || 'SIN_ALERTA')}
+                    </span>
+                  </td>
+                  <td className="py-3 pr-4 text-right">{formatNumber(insight.venta_actual)}</td>
+                  <td className="py-3 pr-4 text-right">{formatNumber(insight.venta_anterior)}</td>
+                  <td className="py-3 pr-4 text-right">{formatPercent(insight.variacion_venta_pct)}</td>
+                  <td className="py-3 pr-4 text-right">{formatPercent(insight.margen_pct_actual)}</td>
+                  <td className="py-3 pr-4 text-right">{formatMarginPoints(insight.variacion_margen_puntos)}</td>
                   <td className="max-w-sm py-3 pr-4 text-xs leading-5 text-slate-500">
-                    {buildClassificationObservation(item)}
+                    {insight.insight_description || buildClassificationObservation(item)}
                   </td>
                   <td className="py-3 pr-4">{item.is_borderline ? 'Sí' : 'No'}</td>
                 </tr>

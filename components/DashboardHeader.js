@@ -1,33 +1,42 @@
 import { RefreshCw } from 'lucide-react';
 
+function formatDate(dateString) {
+  if (!dateString) return '';
+  const [year, month, day] = dateString.split('-');
+  return `${day}/${month}/${year}`;
+}
+
 export default function DashboardHeader({
   store,
   stores,
   storeId,
   setStoreId,
   periods,
-  year,
-  setYear,
-  month,
-  setMonth,
+  periodStart,
+  setPeriodStart,
+  periodEnd,
+  setPeriodEnd,
   onRefresh,
   onResetFilters,
 }) {
   function handlePeriodChange(value) {
-    const [nextYear, nextMonth] = value.split('-').map(Number);
-    setYear(nextYear);
-    setMonth(nextMonth);
+    const [nextStart, nextEnd] = value.split('|');
+    setPeriodStart(nextStart);
+    setPeriodEnd(nextEnd);
   }
 
   return (
     <header className="flex flex-col gap-4 rounded-3xl bg-white p-6 shadow-sm border border-slate-200 lg:flex-row lg:items-center lg:justify-between">
       <div>
-        <p className="text-sm font-medium text-slate-500">Dashboard comercial</p>
+        <p className="text-sm font-medium text-slate-500">Dashboard comercial estratégico</p>
         <h1 className="mt-1 text-3xl font-bold text-slate-950">
-          {store ? `${store.name} — ${String(month).padStart(2, '0')}/${year}` : 'Portafolio Juliao'}
+          {store ? `${store.name}` : 'Portafolio Juliao'}
         </h1>
         <p className="mt-2 text-sm text-slate-500">
-          Clasificación TOP/A/B/C/Descontinuar con score multivariable.
+          Clasificación acumulada TOP/A/B/C/Descontinuar por ventana de análisis.
+        </p>
+        <p className="mt-1 text-xs font-medium text-slate-400">
+          Ventana: {formatDate(periodStart)} → {formatDate(periodEnd)}
         </p>
       </div>
 
@@ -46,14 +55,14 @@ export default function DashboardHeader({
         </select>
 
         <select
-          value={`${year}-${month}`}
+          value={`${periodStart}|${periodEnd}`}
           onChange={(event) => handlePeriodChange(event.target.value)}
           className="rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm"
-          title="Período"
+          title="Ventana de análisis"
         >
           {periods.map((item) => (
-            <option key={`${item.period_year}-${item.period_month}`} value={`${item.period_year}-${item.period_month}`}>
-              {String(item.period_month).padStart(2, '0')}/{item.period_year}
+            <option key={`${item.period_start}|${item.period_end}`} value={`${item.period_start}|${item.period_end}`}>
+              Acumulado {formatDate(item.period_start)} → {formatDate(item.period_end)}
             </option>
           ))}
         </select>
