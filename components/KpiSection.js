@@ -6,7 +6,7 @@ export default function KpiSection({ loading, kpis }) {
       <KpiCard title="Productos clasificados" value={loading ? '...' : kpis.total} />
       <KpiCard title="TOP" value={loading ? '...' : kpis.top} />
       <KpiCard title="Zona gris" value={loading ? '...' : kpis.borderline} />
-      <KpiCard title="Alertas visibles" value={loading ? '...' : kpis.alerts} subtitle="Últimas 30 alertas" />
+      <KpiCard title="Insights accionables" value={loading ? '...' : kpis.insights} subtitle="Vs año anterior" />
     </section>
   );
 }

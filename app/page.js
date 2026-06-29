@@ -1,6 +1,6 @@
 'use client';
 
-import AlertsPanel from '../components/AlertsPanel';
+import InsightsPanel from '../components/InsightsPanel';
 import ClassificationChart from '../components/ClassificationChart';
 import DashboardHeader from '../components/DashboardHeader';
 import KpiSection from '../components/KpiSection';
@@ -19,10 +19,10 @@ export default function Home() {
           storeId={dashboard.storeId}
           setStoreId={dashboard.setStoreId}
           periods={dashboard.periods}
-          year={dashboard.year}
-          setYear={dashboard.setYear}
-          month={dashboard.month}
-          setMonth={dashboard.setMonth}
+          periodStart={dashboard.periodStart}
+          setPeriodStart={dashboard.setPeriodStart}
+          periodEnd={dashboard.periodEnd}
+          setPeriodEnd={dashboard.setPeriodEnd}
           onRefresh={dashboard.loadDashboard}
           onResetFilters={dashboard.resetFilters}
         />
@@ -37,7 +37,11 @@ export default function Home() {
 
         <section className="grid gap-6 lg:grid-cols-5">
           <ClassificationChart distribution={dashboard.distribution} />
-          <AlertsPanel alerts={dashboard.filteredAlerts} />
+          <InsightsPanel
+            insights={dashboard.options.insightSummary}
+            activeInsight={dashboard.filters.insightFilter}
+            setActiveInsight={dashboard.filters.setInsightFilter}
+          />
         </section>
 
         <ProductsTable
@@ -46,8 +50,8 @@ export default function Home() {
           filters={dashboard.filters}
           options={dashboard.options}
           store={dashboard.store}
-          year={dashboard.year}
-          month={dashboard.month}
+          periodStart={dashboard.periodStart}
+          periodEnd={dashboard.periodEnd}
         />
       </div>
     </main>
