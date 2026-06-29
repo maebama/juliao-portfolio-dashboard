@@ -1,10 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
 export function usePortfolioFilters(enrichedProducts) {
-  /*
-    Centraliza todos los filtros del dashboard.
-    Todo lo filtrado impacta KPIs, gráfica, tabla, insights y exportación.
-  */
   const [classificationFilter, setClassificationFilter] = useState('TODAS');
   const [businessUnitFilter, setBusinessUnitFilter] = useState('TODAS');
   const [categoryFilter, setCategoryFilter] = useState('TODAS');
@@ -12,6 +8,8 @@ export function usePortfolioFilters(enrichedProducts) {
   const [providerFilter, setProviderFilter] = useState('TODOS');
   const [manufactureTypeFilter, setManufactureTypeFilter] = useState('TODAS');
   const [insightFilter, setInsightFilter] = useState('TODOS');
+  const [actionFilter, setActionFilter] = useState('TODAS');
+  const [lifecycleFilter, setLifecycleFilter] = useState('TODOS');
   const [search, setSearch] = useState('');
 
   const businessUnits = useMemo(() => {
@@ -43,6 +41,16 @@ export function usePortfolioFilters(enrichedProducts) {
 
   const manufactureTypes = useMemo(() => {
     const values = enrichedProducts.map((item) => item.manufacture_type).filter(Boolean);
+    return Array.from(new Set(values)).sort((a, b) => a.localeCompare(b));
+  }, [enrichedProducts]);
+
+  const actions = useMemo(() => {
+    const values = enrichedProducts.map((item) => item.recommended_action).filter(Boolean);
+    return Array.from(new Set(values)).sort((a, b) => a.localeCompare(b));
+  }, [enrichedProducts]);
+
+  const lifecycleStatuses = useMemo(() => {
+    const values = enrichedProducts.map((item) => item.lifecycle_status).filter(Boolean);
     return Array.from(new Set(values)).sort((a, b) => a.localeCompare(b));
   }, [enrichedProducts]);
 
@@ -79,6 +87,8 @@ export function usePortfolioFilters(enrichedProducts) {
         manufactureTypeFilter === 'TODAS' || item.manufacture_type === manufactureTypeFilter;
       const matchesInsight =
         insightFilter === 'TODOS' || (item.insight?.insight_type || 'SIN_ALERTA') === insightFilter;
+      const matchesAction = actionFilter === 'TODAS' || item.recommended_action === actionFilter;
+      const matchesLifecycle = lifecycleFilter === 'TODOS' || item.lifecycle_status === lifecycleFilter;
 
       const matchesSearch =
         !text ||
@@ -88,7 +98,12 @@ export function usePortfolioFilters(enrichedProducts) {
         product.category?.toLowerCase().includes(text) ||
         item.product_role?.toLowerCase().includes(text) ||
         item.provider_name?.toLowerCase().includes(text) ||
-        item.manufacture_type?.toLowerCase().includes(text);
+        item.manufacture_type?.toLowerCase().includes(text) ||
+        item.recommended_action?.toLowerCase().includes(text) ||
+        item.lifecycle_status?.toLowerCase().includes(text) ||
+        item.positive_evidence?.toLowerCase().includes(text) ||
+        item.negative_evidence?.toLowerCase().includes(text) ||
+        item.strategic_reason?.toLowerCase().includes(text);
 
       return (
         matchesClassification &&
@@ -98,6 +113,8 @@ export function usePortfolioFilters(enrichedProducts) {
         matchesProvider &&
         matchesManufactureType &&
         matchesInsight &&
+        matchesAction &&
+        matchesLifecycle &&
         matchesSearch
       );
     });
@@ -110,6 +127,8 @@ export function usePortfolioFilters(enrichedProducts) {
     providerFilter,
     manufactureTypeFilter,
     insightFilter,
+    actionFilter,
+    lifecycleFilter,
     search,
   ]);
 
@@ -121,6 +140,8 @@ export function usePortfolioFilters(enrichedProducts) {
     setProviderFilter('TODOS');
     setManufactureTypeFilter('TODAS');
     setInsightFilter('TODOS');
+    setActionFilter('TODAS');
+    setLifecycleFilter('TODOS');
     setSearch('');
   }
 
@@ -142,6 +163,10 @@ export function usePortfolioFilters(enrichedProducts) {
       setManufactureTypeFilter,
       insightFilter,
       setInsightFilter,
+      actionFilter,
+      setActionFilter,
+      lifecycleFilter,
+      setLifecycleFilter,
       search,
       setSearch,
     },
@@ -151,6 +176,8 @@ export function usePortfolioFilters(enrichedProducts) {
       roles,
       providers,
       manufactureTypes,
+      actions,
+      lifecycleStatuses,
       insightSummary,
     },
   };

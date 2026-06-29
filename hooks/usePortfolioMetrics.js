@@ -19,6 +19,7 @@ export function usePortfolioMetrics(filteredProducts) {
       a: count('A'),
       b: count('B'),
       c: count('C'),
+      review: filteredProducts.filter((item) => item.recommended_action === 'REVISAR').length,
       discontinue: count('DESCONTINUAR'),
       borderline: filteredProducts.filter((item) => item.is_borderline).length,
       insights: filteredProducts.filter((item) => (item.insight?.insight_type || 'SIN_ALERTA') !== 'SIN_ALERTA').length,

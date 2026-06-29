@@ -1,4 +1,4 @@
-import { AlertTriangle } from 'lucide-react';
+import { Lightbulb } from 'lucide-react';
 
 const INSIGHT_LABELS = {
   ALTO_SCORE_CAIDA: 'Alto score con caída',
@@ -44,7 +44,7 @@ export default function InsightsPanel({ insights = [], activeInsight, setActiveI
   return (
     <div className="rounded-3xl bg-white p-6 shadow-sm border border-slate-200 lg:col-span-2">
       <div className="mb-4 flex items-center gap-2">
-        <AlertTriangle size={18} />
+        <Lightbulb size={18} className="text-[#E7334B]" />
         <h2 className="text-lg font-semibold">Insights del portafolio</h2>
       </div>
 
@@ -57,8 +57,8 @@ export default function InsightsPanel({ insights = [], activeInsight, setActiveI
           onClick={() => setActiveInsight('TODOS')}
           className={`w-full rounded-2xl border p-4 text-left transition ${
             activeInsight === 'TODOS'
-              ? 'border-slate-950 bg-slate-950 text-white'
-              : 'border-slate-200 hover:bg-slate-50'
+              ? 'border-[#E7334B] bg-[#E7334B] text-white'
+              : 'border-slate-200 hover:bg-[#F7C600]/10'
           }`}
         >
           <div className="flex items-center justify-between gap-3">
@@ -78,8 +78,8 @@ export default function InsightsPanel({ insights = [], activeInsight, setActiveI
               onClick={() => setActiveInsight(item.type)}
               className={`w-full rounded-2xl border p-4 text-left transition ${
                 isActive
-                  ? 'border-slate-950 bg-slate-950 text-white'
-                  : 'border-slate-200 hover:bg-slate-50'
+                  ? 'border-[#E7334B] bg-[#E7334B] text-white'
+                  : 'border-slate-200 hover:bg-[#F7C600]/10'
               }`}
             >
               <div className="flex items-center justify-between gap-3">

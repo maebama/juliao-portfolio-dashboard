@@ -7,13 +7,6 @@ import {
 } from '../lib/dashboardService';
 
 export function usePortfolioData({ storeId, periodStart, periodEnd }) {
-  /*
-    Carga datos del portafolio para una tienda y ventana:
-    - tienda
-    - productos clasificados acumulados
-    - roles
-    - insights comparativos YoY
-  */
   const [store, setStore] = useState(null);
   const [products, setProducts] = useState([]);
   const [productRoles, setProductRoles] = useState([]);
@@ -28,7 +21,7 @@ export function usePortfolioData({ storeId, periodStart, periodEnd }) {
     setError('');
 
     try {
-      const [storeData, classificationData, roleData, insightData] = await Promise.all([
+      const [storeData, strategicData, roleData, insightData] = await Promise.all([
         getStore(storeId),
         getClassifiedProducts({ storeId, periodStart, periodEnd }),
         getProductRoles(storeId),
@@ -36,11 +29,11 @@ export function usePortfolioData({ storeId, periodStart, periodEnd }) {
       ]);
 
       setStore(storeData || null);
-      setProducts(classificationData || []);
+      setProducts(strategicData || []);
       setProductRoles(roleData || []);
       setInsights(insightData || []);
     } catch (err) {
-      setError(err.message || 'No se pudo cargar el dashboard.');
+      setError(err.message || 'No se pudo cargar el dashboard estratégico.');
       setProducts([]);
       setProductRoles([]);
       setInsights([]);
@@ -68,17 +61,25 @@ export function usePortfolioData({ storeId, periodStart, periodEnd }) {
   const enrichedProducts = useMemo(() => {
     return products.map((item) => {
       const product = item.products || {};
+      const insight = insightByProductId.get(item.product_id) || {
+        insight_type: 'SIN_ALERTA',
+        insight_description: 'Sin insight relevante.',
+      };
+
       return {
         ...item,
+        id: `${item.store_id}-${item.product_id}-${item.period_start}-${item.period_end}`,
+        classification: item.strategic_classification,
+        score_gross_value: null,
+        score_quantity: null,
+        score_margin: null,
+        score_contribution: null,
         llm_recommended_classification: null,
         llm_reason: null,
         product_role: roleByProductId.get(item.product_id) || 'SIN ROL',
         provider_name: product.providers?.name || 'SIN PROVEEDOR',
         manufacture_type: product.manufacture_type || 'SIN CLASIFICACIÓN UN',
-        insight: insightByProductId.get(item.product_id) || {
-          insight_type: 'SIN_ALERTA',
-          insight_description: 'Sin insight relevante.',
-        },
+        insight,
       };
     });
   }, [products, roleByProductId, insightByProductId]);
