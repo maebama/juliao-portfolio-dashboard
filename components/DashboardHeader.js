@@ -1,3 +1,4 @@
+import UserMenu from './UserMenu';
 import { RefreshCw } from 'lucide-react';
 
 function formatDate(dateString) {
@@ -68,6 +69,7 @@ export default function DashboardHeader({
             <RefreshCw size={16} />
             Actualizar
           </button>
+		  <UserMenu />
         </div>
       </div>
     </header>

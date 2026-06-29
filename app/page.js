@@ -1,5 +1,6 @@
 'use client';
 
+import AuthGate from '../components/AuthGate';
 import InsightsPanel from '../components/InsightsPanel';
 import ClassificationChart from '../components/ClassificationChart';
 import DashboardHeader from '../components/DashboardHeader';
@@ -7,7 +8,7 @@ import KpiSection from '../components/KpiSection';
 import ProductsTable from '../components/ProductsTable';
 import { useDashboard } from '../hooks/useDashboard';
 
-export default function Home() {
+function DashboardContent() {
   const dashboard = useDashboard();
 
   return (
@@ -55,5 +56,13 @@ export default function Home() {
         />
       </div>
     </main>
+  );
+}
+
+export default function Home() {
+  return (
+    <AuthGate>
+      <DashboardContent />
+    </AuthGate>
   );
 }
