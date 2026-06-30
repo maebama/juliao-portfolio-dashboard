@@ -21,6 +21,47 @@ function formatMarginPoints(value) {
   return `${(Number(value || 0) * 100).toFixed(1)} pp`;
 }
 
+function getProductField(item, field) {
+  /*
+    Compatible con:
+    - Modelo anterior: item.products.field
+    - Modelo V1.1 plano: item.field
+  */
+  return item.products?.[field] ?? item[field] ?? '';
+}
+
+function getProviderName(item) {
+  return item.provider_name || item.products?.providers?.name || 'SIN PROVEEDOR';
+}
+
+function getManufactureType(item) {
+  return item.manufacture_type || item.products?.manufacture_type || 'SIN CLASIFICACIÓN UN';
+}
+
+function buildStrategicObservation(item) {
+  /*
+    Observación compatible con el CSV anterior, enriquecida con la nueva lógica.
+    Si la vista ya trae observation, se usa esa como fuente principal.
+  */
+  if (item.observation) return item.observation;
+
+  const score = Number(item.score_total || 0).toFixed(2);
+  const classification = item.strategic_classification || item.classification || '';
+  const action = item.recommended_action || '';
+  const growth = item.growth_reference_pct !== null && item.growth_reference_pct !== undefined
+    ? ` Crecimiento referencia: ${formatPercent(item.growth_reference_pct)}.`
+    : '';
+  const evidence = item.positive_evidence
+    ? ` Evidencias positivas: ${item.positive_evidence}.`
+    : '';
+
+  if (classification || action || evidence) {
+    return `Clasificación ${classification} por score ${score}. Acción recomendada: ${action}.${growth}${evidence}`;
+  }
+
+  return buildClassificationObservation(item);
+}
+
 export default function ProductsTable({
   filteredProducts,
   totalProducts,
@@ -31,6 +72,11 @@ export default function ProductsTable({
   periodEnd,
 }) {
   function exportFilteredProductsToCsv() {
+    /*
+      Compatibilidad hacia atrás:
+      Las primeras columnas mantienen exactamente la estructura anterior.
+      Las columnas nuevas se agregan al final.
+    */
     const headers = [
       'SKU',
       'Producto',
@@ -41,6 +87,15 @@ export default function ProductsTable({
       'Proveedor',
       'Clasificación UN',
       'Score total',
+      'Score venta valor',
+      'Score unidades',
+      'Score margen',
+      'Score contribución',
+      'Clasificación',
+      'Zona gris',
+      'Observaciones',
+
+      /* Nuevas columnas V1.1 */
       'Clasificación base',
       'Clasificación estratégica',
       'Acción recomendada',
@@ -50,7 +105,6 @@ export default function ProductsTable({
       'Evidencias positivas',
       'Evidencias negativas',
       'Razón estratégica',
-      'Zona gris',
       'Insight YoY',
       'Descripción insight YoY',
       'Venta actual',
@@ -62,23 +116,29 @@ export default function ProductsTable({
       'Margen actual %',
       'Margen año anterior %',
       'Var. margen puntos',
-      'Observaciones',
     ];
 
     const rows = filteredProducts.map((item) => {
-      const product = item.products || {};
       const insight = item.insight || {};
 
       return [
-        product.sku || '',
-        product.description || '',
-        product.business_unit || '',
-        product.category || '',
-        product.subcategory || '',
+        getProductField(item, 'sku'),
+        getProductField(item, 'description'),
+        getProductField(item, 'business_unit'),
+        getProductField(item, 'category'),
+        getProductField(item, 'subcategory'),
         item.product_role || '',
-        item.provider_name || '',
-        item.manufacture_type || '',
+        getProviderName(item),
+        getManufactureType(item),
         Number(item.score_total || 0).toFixed(2),
+        Number(item.score_gross_value || 0).toFixed(2),
+        Number(item.score_quantity || 0).toFixed(2),
+        Number(item.score_margin || 0).toFixed(2),
+        Number(item.score_contribution || 0).toFixed(2),
+        item.strategic_classification || item.classification || '',
+        item.is_borderline ? 'Sí' : 'No',
+        buildStrategicObservation(item),
+
         item.base_classification || '',
         item.strategic_classification || item.classification || '',
         item.recommended_action || '',
@@ -88,23 +148,25 @@ export default function ProductsTable({
         item.positive_evidence || '',
         item.negative_evidence || '',
         item.strategic_reason || '',
-        item.is_borderline ? 'Sí' : 'No',
-        getInsightLabel(insight.insight_type || 'SIN_ALERTA'),
-        insight.insight_description || '',
-        Number(insight.venta_actual || 0).toFixed(2),
-        Number(insight.venta_anterior || 0).toFixed(2),
-        formatPercent(insight.variacion_venta_pct),
-        Number(insight.unidades_actual || 0).toFixed(2),
-        Number(insight.unidades_anterior || 0).toFixed(2),
-        formatPercent(insight.variacion_unidades_pct),
-        formatPercent(insight.margen_pct_actual),
-        formatPercent(insight.margen_pct_anterior),
-        formatMarginPoints(insight.variacion_margen_puntos),
-        buildClassificationObservation(item),
+        getInsightLabel(insight.insight_type || item.insight_type || 'SIN_ALERTA'),
+        insight.insight_description || item.insight_description || '',
+        Number(insight.venta_actual ?? item.venta_actual ?? 0).toFixed(2),
+        Number(insight.venta_anterior ?? item.venta_anterior ?? 0).toFixed(2),
+        formatPercent(insight.variacion_venta_pct ?? item.variacion_venta_pct),
+        Number(insight.unidades_actual ?? item.unidades_actual ?? 0).toFixed(2),
+        Number(insight.unidades_anterior ?? item.unidades_anterior ?? 0).toFixed(2),
+        formatPercent(insight.variacion_unidades_pct ?? item.variacion_unidades_pct),
+        formatPercent(insight.margen_pct_actual ?? item.margen_actual),
+        formatPercent(insight.margen_pct_anterior ?? item.margen_anterior),
+        formatMarginPoints(insight.variacion_margen_puntos ?? item.variacion_margen_puntos),
       ];
     });
 
-    const csvLines = [headers.map(escapeCsvValue).join(','), ...rows.map((row) => row.map(escapeCsvValue).join(','))];
+    const csvLines = [
+      headers.map(escapeCsvValue).join(','),
+      ...rows.map((row) => row.map(escapeCsvValue).join(',')),
+    ];
+
     const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -117,8 +179,7 @@ export default function ProductsTable({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }
+    URL.revokeObjectURL(url);  }
 
   return (
     <section className="rounded-3xl bg-white p-6 shadow-sm border border-slate-200">
@@ -174,27 +235,26 @@ export default function ProductsTable({
           </thead>
           <tbody>
             {filteredProducts.map((item) => {
-              const product = item.products || {};
               const insight = item.insight || {};
               return (
-                <tr key={item.id} className="border-b border-slate-100 hover:bg-slate-50">
-                  <td className="py-3 pr-4 font-mono text-xs">{product.sku}</td>
-                  <td className="py-3 pr-4 font-medium text-slate-900">{product.description}</td>
-                  <td className="py-3 pr-4 text-slate-500">{product.business_unit}</td>
-                  <td className="py-3 pr-4 text-slate-500">{product.category}</td>
+                <tr key={item.id || item.product_id} className="border-b border-slate-100 hover:bg-slate-50">
+                  <td className="py-3 pr-4 font-mono text-xs">{getProductField(item, 'sku')}</td>
+                  <td className="py-3 pr-4 font-medium text-slate-900">{getProductField(item, 'description')}</td>
+                  <td className="py-3 pr-4 text-slate-500">{getProductField(item, 'business_unit')}</td>
+                  <td className="py-3 pr-4 text-slate-500">{getProductField(item, 'category')}</td>
                   <td className="py-3 pr-4 text-slate-500">{item.product_role}</td>
-                  <td className="py-3 pr-4 text-slate-500">{item.provider_name}</td>
+                  <td className="py-3 pr-4 text-slate-500">{getProviderName(item)}</td>
                   <td className="py-3 pr-4 text-right font-semibold">{Number(item.score_total || 0).toFixed(2)}</td>
                   <td className="py-3 pr-4"><span className="rounded-full bg-[#F7C600]/20 px-3 py-1 text-xs font-semibold text-slate-900">{item.base_classification}</span></td>
-                  <td className="py-3 pr-4"><span className="rounded-full bg-[#E7334B] px-3 py-1 text-xs font-semibold text-white">{item.strategic_classification}</span></td>
+                  <td className="py-3 pr-4"><span className="rounded-full bg-[#E7334B] px-3 py-1 text-xs font-semibold text-white">{item.strategic_classification || item.classification}</span></td>
                   <td className="py-3 pr-4 text-slate-700">{item.recommended_action}</td>
                   <td className="py-3 pr-4 text-xs text-slate-500">{item.lifecycle_status}</td>
                   <td className="py-3 pr-4 text-right">{formatPercent(item.growth_reference_pct)}</td>
                   <td className="py-3 pr-4 text-right">{Number(item.evidence_score_total || 0).toFixed(0)}</td>
-                  <td className="py-3 pr-4"><span className="rounded-full bg-[#F7C600]/20 px-3 py-1 text-xs font-semibold text-slate-900">{getInsightLabel(insight.insight_type || 'SIN_ALERTA')}</span></td>
-                  <td className="py-3 pr-4 text-right">{formatNumber(insight.venta_actual)}</td>
-                  <td className="py-3 pr-4 text-right">{formatNumber(insight.venta_anterior)}</td>
-                  <td className="py-3 pr-4 text-right">{formatPercent(insight.variacion_venta_pct)}</td>
+                  <td className="py-3 pr-4"><span className="rounded-full bg-[#F7C600]/20 px-3 py-1 text-xs font-semibold text-slate-900">{getInsightLabel(insight.insight_type || item.insight_type || 'SIN_ALERTA')}</span></td>
+                  <td className="py-3 pr-4 text-right">{formatNumber(insight.venta_actual ?? item.venta_actual)}</td>
+                  <td className="py-3 pr-4 text-right">{formatNumber(insight.venta_anterior ?? item.venta_anterior)}</td>
+                  <td className="py-3 pr-4 text-right">{formatPercent(insight.variacion_venta_pct ?? item.variacion_venta_pct)}</td>
                   <td className="max-w-xs py-3 pr-4 text-xs leading-5 text-slate-500">{item.positive_evidence}</td>
                   <td className="max-w-xs py-3 pr-4 text-xs leading-5 text-slate-500">{item.negative_evidence}</td>
                   <td className="max-w-sm py-3 pr-4 text-xs leading-5 text-slate-500">{item.strategic_reason}</td>
